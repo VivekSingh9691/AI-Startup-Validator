@@ -1,0 +1,33 @@
+# Local PostgreSQL for AI Startup Validator development.
+#
+# Start:   docker compose -f docker/docker-compose.yml up -d
+# Stop:    docker compose -f docker/docker-compose.yml down
+# Logs:    docker compose -f docker/docker-compose.yml logs -f postgres
+# Reset:   docker compose -f docker/docker-compose.yml down -v   (deletes all data)
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: startup_validator_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: startup_validator
+    ports:
+      - "5432:5432"
+    volumes:
+      # Persist data across container restarts
+      - postgres_data:/var/lib/postgresql/data
+      # Runs once on first boot to create the test database
+      - ./postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d startup_validator"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  postgres_data:
+    name: startup_validator_postgres_data
